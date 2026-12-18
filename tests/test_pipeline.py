@@ -79,3 +79,24 @@ def test_missing(raw, claims):
 def test_control(raw, claims):
     raw["snapshots"][1]["statements"] = []
     assert verdict(raw, claims[2]) == "CONTRADICTED"
+
+
+def test_provider(raw):
+    from unittest.mock import Mock
+
+    from app.run import investigate
+
+    def response(text):
+        return {"output": {"message": {"content": [{"text": text}]}}}
+
+    client = Mock()
+    client.converse.side_effect = [
+        response("oops"),
+        response(Path("examples/claims.json").read_text()),
+    ]
+    report = investigate(json.dumps(raw).encode(), model="test", client=client)
+    assert report["summary"]["SUPPORTED"] == 4
+    assert client.converse.call_count == 2
+    client.converse.side_effect = [response("{}")] * 2
+    with pytest.raises(ValueError, match="twice"):
+        investigate(json.dumps(raw).encode(), model="test", client=client)
