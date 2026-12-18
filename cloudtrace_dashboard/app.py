@@ -3,7 +3,17 @@ from pathlib import Path
 
 import streamlit as st
 
-from cloudtrace_dashboard.reports import (claim_evidence_ids, claims, events, filter_events, filters, flow_edges, identity_relationships, load_reports, related_ids)
+from cloudtrace_dashboard.reports import (
+    claim_evidence_ids,
+    claims,
+    events,
+    filter_events,
+    filters,
+    flow_edges,
+    identity_relationships,
+    load_reports,
+    related_ids,
+)
 
 st.set_page_config(page_title="CloudTrace | Investigation", layout="wide")
 st.markdown("""<style>

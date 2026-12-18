@@ -9,9 +9,9 @@ def load_reports(directory="reports"):
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             if not isinstance(data, dict):
-                raise ValueError("report root must be a JSON object")
+                raise TypeError("report root must be a JSON object")
             reports.append({"name": path.name, "path": path, "data": data})
-        except (OSError, UnicodeError, json.JSONDecodeError, ValueError) as exc:
+        except (OSError, UnicodeError, json.JSONDecodeError, TypeError, ValueError) as exc:
             errors.append({"name": path.name, "error": str(exc)})
     return reports, errors
 

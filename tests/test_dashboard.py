@@ -1,6 +1,13 @@
 from cloudtrace_dashboard.reports import (
-    claim_evidence_ids, claims, events, filter_events, filters, flow_edges, identity_relationships,
-    load_reports, related_ids,
+    claim_evidence_ids,
+    claims,
+    events,
+    filter_events,
+    filters,
+    flow_edges,
+    identity_relationships,
+    load_reports,
+    related_ids,
 )
 
 
