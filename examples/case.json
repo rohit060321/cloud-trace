@@ -1,0 +1,11 @@
+{
+ "Records":[
+ {"eventID":"read","eventTime":"2026-12-01T10:04:00Z","eventName":"GetObject","eventSource":"s3.amazonaws.com","userIdentity":{"arn":"arn:aws:sts::111111111111:assumed-role/Reader/demo","accessKeyId":"DEMO_KEY"},"resourceArn":"arn:aws:s3:::demo/notes.txt"},
+ {"eventID":"edit","eventTime":"2026-12-01T10:01:00Z","eventName":"PutRolePolicy","eventSource":"iam.amazonaws.com","userIdentity":{"arn":"arn:aws:iam::111111111111:user/Admin"},"requestParameters":{"roleName":"Reader"}},
+ {"eventID":"issue","eventTime":"2026-12-01T10:03:00Z","eventName":"AssumeRole","eventSource":"sts.amazonaws.com","userIdentity":{"arn":"arn:aws:iam::111111111111:user/Mira"},"requestParameters":{"roleArn":"arn:aws:iam::111111111111:role/Reader"},"responseElements":{"credentials":{"accessKeyId":"DEMO_KEY"},"assumedRoleUser":{"arn":"arn:aws:sts::111111111111:assumed-role/Reader/demo"}}}
+ ],
+ "snapshots":[
+ {"id":"before","time":"2026-12-01T10:00:00Z","role":"arn:aws:iam::111111111111:role/Reader","statements":[]},
+ {"id":"after","time":"2026-12-01T10:02:00Z","role":"arn:aws:iam::111111111111:role/Reader","statements":[{"Effect":"Allow","Action":"s3:GetObject","Resource":"arn:aws:s3:::demo/*"}]}
+ ]
+}
