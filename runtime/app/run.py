@@ -61,7 +61,20 @@ def investigate(data, claims=None, model=None, client=None):
         batch = Claims.model_validate_json(claims)
     else:
         raise ValueError("Provide claims or a Bedrock model")
-    results = [verify(i, c) for c in batch.claims]
+    known_evidence_ids = {e.eventID for e in case.Records} | {
+        snapshot.id for snapshot in case.snapshots
+    }
+    results = []
+    for claim in batch.claims:
+        result = verify(i, claim)
+        citations = claim.citations
+        invalid = [citation for citation in citations if citation not in known_evidence_ids]
+        result["citation_validation"] = {
+            "status": "MISSING" if not citations else "INVALID" if invalid else "VALID",
+            "valid_ids": [citation for citation in citations if citation in known_evidence_ids],
+            "invalid_ids": invalid,
+        }
+        results.append(result)
     return {
         "version": 1,
         "sha256": sha256(data).hexdigest(),

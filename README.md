@@ -52,3 +52,15 @@ python3.12 -m venv .venv
 ### Check the result
 
 The terminal should show **4 supported, 1 contradicted and 1 unknown**. Open `reports/report.json` in your editor to see the timeline, session chains, policy changes and verdicts. Each entry in `results` includes the original claim, the verifier’s reason and the evidence IDs you can look up in `examples/case.json`.
+
+## Launch the dashboard
+
+Install the project dependencies (including Streamlit), generate a sample report, then start the local dashboard:
+
+```powershell
+python -m pip install -r requirements.txt
+python cloudtrace.py examples/case.json --claims examples/claims.json
+python -m streamlit run cloudtrace_dashboard/app.py
+```
+
+The dashboard reads JSON reports from `reports/`. Its permission view displays recorded statement additions and removals; it does not calculate complete AWS effective authorization.
