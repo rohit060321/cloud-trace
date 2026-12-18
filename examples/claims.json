@@ -1,0 +1,8 @@
+{"claims":[
+ {"kind":"IDENTITY","event":"read","role":"arn:aws:iam::111111111111:role/Reader","source":"arn:aws:iam::111111111111:user/Mira","citations":["issue"]},
+ {"kind":"TEMPORAL","event":"edit","before":"read","citations":["edit","read"]},
+ {"kind":"PERMISSION_CHANGE","event":"edit","later":"read","role":"arn:aws:iam::111111111111:role/Reader","citations":["edit","read"]},
+ {"kind":"REFERENCE","event":"read","action":"GetObject","resource":"arn:aws:s3:::demo/notes.txt","citations":["read"]},
+ {"kind":"TEMPORAL","event":"read","before":"edit","citations":["read","edit"]},
+ {"kind":"REFERENCE","event":"missing","action":"GetObject","resource":"arn:aws:s3:::demo/notes.txt","citations":["read"]}
+]}

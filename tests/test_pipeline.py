@@ -31,3 +31,51 @@ def test_chain(raw):
     assert ["target-role", "edit"] in i.timeline[-1]["links"]
     raw["Records"].pop()
     assert Investigation(Case(**raw)).gaps
+
+
+@pytest.fixture
+def claims():
+    from app.verify import Claims
+
+    return Claims.model_validate_json(Path("examples/claims.json").read_bytes()).claims
+
+
+def verdict(raw, c):
+    from app.reconstruct import Investigation
+    from app.verify import verify
+
+    return verify(Investigation(Case(**raw)), c)["verdict"]
+
+
+def test_demo(raw, claims):
+    assert [verdict(raw, c) for c in claims] == ["SUPPORTED"] * 4 + [
+        "CONTRADICTED",
+        "UNKNOWN",
+    ]
+
+
+@pytest.mark.parametrize("index,key", [(0, "source"), (2, "role"), (3, "resource")])
+def test_misleading(raw, claims, index, key):
+    assert (
+        verdict(raw, claims[index].model_copy(update={key: "wrong"})) == "CONTRADICTED"
+    )
+
+
+@pytest.mark.parametrize(
+    "extra", [{"Condition": {}}, {"Effect": "Deny"}, {"NotAction": "*"}]
+)
+def test_complex(raw, claims, extra):
+    raw["snapshots"][1]["statements"][0].update(extra)
+    assert verdict(raw, claims[2]) == "UNKNOWN"
+
+
+def test_missing(raw, claims):
+    raw["snapshots"].pop(0)
+    assert verdict(raw, claims[2]) == "UNKNOWN"
+    raw["Records"].pop()
+    assert verdict(raw, claims[0]) == "UNKNOWN"
+
+
+def test_control(raw, claims):
+    raw["snapshots"][1]["statements"] = []
+    assert verdict(raw, claims[2]) == "CONTRADICTED"
