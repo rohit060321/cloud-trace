@@ -1,0 +1,62 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: CloudTrace synthetic incident investigator
+Parameters:
+  ModelId:
+    Type: String
+    Default: ''
+    AllowedPattern: '[a-zA-Z0-9.:-]*'
+Conditions:
+  Live: !Not [!Equals [!Ref ModelId, '']]
+Resources:
+  Evidence:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'ct-${AWS::AccountId}-${AWS::Region}-${AWS::StackName}'
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+  Investigator:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      Handler: app.handler.handler
+      CodeUri: runtime/
+      MemorySize: 512
+      Timeout: 120
+      Environment:
+        Variables:
+          MODEL_ID: !Ref ModelId
+          BUCKET_NAME: !Sub 'ct-${AWS::AccountId}-${AWS::Region}-${AWS::StackName}'
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub 'arn:${AWS::Partition}:s3:::ct-${AWS::AccountId}-${AWS::Region}-${AWS::StackName}/input/*'
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub 'arn:${AWS::Partition}:s3:::ct-${AWS::AccountId}-${AWS::Region}-${AWS::StackName}/reports/*'
+            - !If
+              - Live
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource: !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}'
+              - !Ref AWS::NoValue
+      Events:
+        Upload:
+          Type: S3
+          Properties:
+            Bucket: !Ref Evidence
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: input/
+                  - Name: suffix
+                    Value: .json
+Outputs:
+  Bucket:
+    Value: !Ref Evidence

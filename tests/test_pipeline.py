@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from app.evidence import Case
+from runtime.app.evidence import Case
 
 
 @pytest.fixture
@@ -23,7 +23,7 @@ def test_conflict(raw):
 
 
 def test_chain(raw):
-    from app.reconstruct import Investigation
+    from runtime.app.reconstruct import Investigation
 
     i = Investigation(Case(**raw))
     assert i.links["read"][0]["source"].endswith("/Mira")
@@ -35,14 +35,14 @@ def test_chain(raw):
 
 @pytest.fixture
 def claims():
-    from app.verify import Claims
+    from runtime.app.verify import Claims
 
     return Claims.model_validate_json(Path("examples/claims.json").read_bytes()).claims
 
 
 def verdict(raw, c):
-    from app.reconstruct import Investigation
-    from app.verify import verify
+    from runtime.app.reconstruct import Investigation
+    from runtime.app.verify import verify
 
     return verify(Investigation(Case(**raw)), c)["verdict"]
 
@@ -84,7 +84,7 @@ def test_control(raw, claims):
 def test_provider(raw):
     from unittest.mock import Mock
 
-    from app.run import investigate
+    from runtime.app.run import investigate
 
     def response(text):
         return {"output": {"message": {"content": [{"text": text}]}}}
@@ -100,3 +100,34 @@ def test_provider(raw):
     client.converse.side_effect = [response("{}")] * 2
     with pytest.raises(ValueError, match="twice"):
         investigate(json.dumps(raw).encode(), model="test", client=client)
+
+
+def test_s3(raw):
+    from io import BytesIO
+    from unittest.mock import Mock
+
+    from runtime.app.handler import handle
+
+    s3 = Mock()
+    envelope = {
+        "case": raw,
+        "claims": json.loads(Path("examples/claims.json").read_bytes()),
+    }
+    s3.get_object.return_value = {"Body": BytesIO(json.dumps(envelope).encode())}
+
+    def record(key):
+        return {
+            "s3": {"bucket": {"name": "demo"}, "object": {"key": key, "eTag": "abc"}}
+        }
+
+    out = handle(
+        {"Records": [record("input/case+one.json"), record("reports/ignore.json")]},
+        s3,
+        "demo",
+        "",
+    )
+    s3.get_object.assert_called_once_with(
+        Bucket="demo", Key="input/case one.json", IfMatch='"abc"'
+    )
+    assert out[0].startswith("reports/")
+    assert json.loads(s3.put_object.call_args.kwargs["Body"])["summary"]["UNKNOWN"] == 1
