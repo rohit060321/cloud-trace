@@ -20,3 +20,14 @@ def test_conflict(raw):
     raw["Records"].append(dict(raw["Records"][0], eventName="Other"))
     with pytest.raises(ValueError):
         Case(**raw)
+
+
+def test_chain(raw):
+    from app.reconstruct import Investigation
+
+    i = Investigation(Case(**raw))
+    assert i.links["read"][0]["source"].endswith("/Mira")
+    assert i.diffs()["edit"]["added"][0]["Action"] == "s3:GetObject"
+    assert ["target-role", "edit"] in i.timeline[-1]["links"]
+    raw["Records"].pop()
+    assert Investigation(Case(**raw)).gaps
