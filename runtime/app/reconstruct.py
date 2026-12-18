@@ -31,11 +31,17 @@ class Investigation:
                 and e.eventName == "AssumeRole"
                 and not e.errorCode
             ):
-                response = e.responseElements or {}
+                response = e.responseElements.model_dump() if e.responseElements else {}
                 key = (response.get("credentials") or {}).get("accessKeyId")
                 arn = (response.get("assumedRoleUser") or {}).get("arn")
                 role = e.requestParameters.get("roleArn")
-                if all(isinstance(v, str) and v for v in (key, arn, role)):
+                if (
+                    all(isinstance(v, str) and v for v in (key, arn, role))
+                    and role.replace(":iam:", ":sts:").replace(
+                        ":role/", ":assumed-role/"
+                    )
+                    == arn.rsplit("/", 1)[0]
+                ):
                     self.sessions[key].append((e, arn, role))
             if role := target(e):
                 snapshots = sorted(

@@ -12,6 +12,11 @@ class Actor(BaseModel):
     accessKeyId: Name | None = None
 
 
+class Response(BaseModel):
+    credentials: dict | None = None
+    assumedRoleUser: dict | None = None
+
+
 class Event(BaseModel):
     eventID: Name
     eventTime: AwareDatetime
@@ -19,7 +24,7 @@ class Event(BaseModel):
     eventSource: Name
     userIdentity: Actor
     requestParameters: dict = Field(default_factory=dict)
-    responseElements: dict | None = None
+    responseElements: Response | None = None
     errorCode: Name | None = None
     resourceArn: Name | None = None
 
